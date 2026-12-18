@@ -14,10 +14,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Build zip
         run: |
-          name="elden-ring-death-counter-${GITHUB_REF_NAME}"
-          mkdir --parents "dist/${name}"
-          cp DeathCounter.ps1 Start.cmd README.md "dist/${name}/"
-          (cd dist && zip --recurse-paths "${name}.zip" "${name}")
+          # Files go at the top of the zip: Windows "Extract All" already
+          # creates a folder named after the zip.
+          mkdir dist
+          zip --junk-paths "dist/elden-ring-death-counter-${GITHUB_REF_NAME}.zip" DeathCounter.ps1 Start.cmd README.md
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
