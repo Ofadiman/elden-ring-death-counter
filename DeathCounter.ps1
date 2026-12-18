@@ -12,18 +12,14 @@
   byte pattern (taken from the Grand Archives table), so it should survive most
   game patches. Death count = [GameDataMan] + 0x94.
 
-  Options:
-    -Prefix "Deaths: "   text written before the number (default: skull emoji U+2620 and a space)
-    -Interval 500        how often to check, in milliseconds (default: 500)
-    -OutFile <path>      where to write the count (default: deaths.txt here)
-
   Only one counter runs at a time. Messages also go to deaths.log next to this script.
 #>
-param(
-    [string]$Prefix = "$([char]0x2620) ",
-    [int]$Interval = 500,
-    [string]$OutFile = (Join-Path $PSScriptRoot "deaths.txt")
-)
+# Text written before the number: the skull U+2620 and a space. Built from its
+# code point because Windows PowerShell 5.1 reads this file as ANSI.
+$Prefix = "$([char]0x2620) "
+# How often to check the game, in milliseconds.
+$Interval = 500
+$OutFile = Join-Path $PSScriptRoot "deaths.txt"
 
 $ErrorActionPreference = "Stop"
 $logFile = Join-Path $PSScriptRoot "deaths.log"

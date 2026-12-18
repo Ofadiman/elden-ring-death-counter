@@ -21,20 +21,6 @@ If you start the game from Steam with EAC, the script prints an error and reads 
 
 The counter keeps running until you shut down or restart the computer.
 
-### Options
-
-You can pass options to `Start.cmd` from a terminal, or run the script directly:
-
-```powershell
-& .\Start.cmd -Prefix "Deaths: " -Interval 1000
-```
-
-| Option      | Default                         | Description                                                            |
-| ----------- | ------------------------------- | ---------------------------------------------------------------------- |
-| `-Prefix`   | `☠ ` (skull and a space)        | Text written before the number. Use `-Prefix ""` for the number alone. |
-| `-Interval` | `500`                           | How often the game is checked, in milliseconds.                        |
-| `-OutFile`  | `deaths.txt` next to the script | Path of the output file.                                               |
-
 ## Showing the counter in OBS
 
 1. In the **Sources** panel, click **+** and choose **Text (GDI+)**.
