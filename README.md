@@ -15,18 +15,18 @@ If you start the game from Steam with EAC, the script prints an error and reads 
 
 ## Usage
 
-1. Put `DeathCounter.ps1` and `Start Death Counter.cmd` in the same folder.
-2. Double-click `Start Death Counter.cmd`. A console window opens and waits for the game.
+1. Put `DeathCounter.ps1` and `Start.cmd` in the same folder.
+2. Double-click `Start.cmd`. The counter starts in the background, with no window.
 3. Start Elden Ring without EAC and load your character. The script writes the count to `deaths.txt` next to the script, for example `☠ 15`.
 
-Keep the console window open while you play. When the game closes, the script waits for it to start again.
+The counter keeps running until you shut down or restart the computer.
 
 ### Options
 
-You can pass options to the launcher from a terminal, or run the script directly:
+You can pass options to `Start.cmd` from a terminal, or run the script directly:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\DeathCounter.ps1 -Prefix "Deaths: " -Interval 1000
+& .\Start.cmd -Prefix "Deaths: " -Interval 1000
 ```
 
 | Option      | Default                         | Description                                                            |

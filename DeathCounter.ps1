@@ -16,6 +16,8 @@
     -Prefix "Deaths: "   text written before the number (default: skull emoji U+2620 and a space)
     -Interval 500        how often to check, in milliseconds (default: 500)
     -OutFile <path>      where to write the count (default: deaths.txt here)
+
+  Only one counter runs at a time. Messages also go to deaths.log next to this script.
 #>
 param(
     [string]$Prefix = "$([char]0x2620) ",
@@ -24,6 +26,26 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$logFile = Join-Path $PSScriptRoot "deaths.log"
+
+function Write-Log([string]$message) {
+    $line = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $message
+    Write-Host $line
+    try {
+        # Keep the log small: past 1 MB, the old part moves to deaths.log.old.
+        $info = New-Object IO.FileInfo $logFile
+        if ($info.Exists -and $info.Length -gt 1MB) { Move-Item -LiteralPath $logFile -Destination "$logFile.old" -Force }
+        [IO.File]::AppendAllText($logFile, "$line`r`n")
+    } catch { }
+}
+
+# Only one counter at a time, so starting it twice does not run two copies.
+$mutex = New-Object Threading.Mutex($false, "Local\EldenRingDeathCounter")
+try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
+if (-not $owned) {
+    Write-Log "The death counter is already running. Not starting a second one."
+    exit 1
+}
 
 Add-Type -TypeDefinition @"
 using System;
@@ -142,15 +164,13 @@ function Write-Count([string]$text) {
     Move-Item -LiteralPath $tmp -Destination $OutFile -Force
 }
 
-Write-Host "Elden Ring death counter"
-Write-Host "Writing to: $OutFile"
-Write-Host "Press Ctrl+C or close this window to stop.`n"
+Write-Log "Elden Ring death counter started. Writing to: $OutFile"
 
 $last = $null
 while ($true) {
     $proc = Get-Process -Name eldenring -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $proc) {
-        Write-Host "Waiting for Elden Ring to start..."
+        Write-Log "Waiting for Elden Ring to start..."
         while (-not ($proc = Get-Process -Name eldenring -ErrorAction SilentlyContinue | Select-Object -First 1)) {
             Start-Sleep -Seconds 2
         }
@@ -159,8 +179,8 @@ while ($true) {
     try {
         $handle = [ErMem]::Open($proc.Id)
     } catch {
-        Write-Host "Cannot read the game's memory: $($_.Exception.Message)"
-        Write-Host "Is Easy Anti-Cheat running? Start the game with eldenring.exe or ME3, not through Steam."
+        Write-Log "Cannot read the game's memory: $($_.Exception.Message)"
+        Write-Log "Is Easy Anti-Cheat running? Start the game with eldenring.exe or ME3, not through Steam."
         Start-Sleep -Seconds 10
         continue
     }
@@ -168,7 +188,7 @@ while ($true) {
     try {
         # The game unpacks itself after starting, so retry the search for a while.
         $static = 0
-        Write-Host "Found Elden Ring (PID $($proc.Id)), searching for the death counter..."
+        Write-Log "Found Elden Ring (PID $($proc.Id)), searching for the death counter..."
         while (-not $proc.HasExited -and $static -eq 0) {
             $image = [ErMem]::FindImage($handle, "eldenring.exe")
             if (-not $image) { throw "could not locate eldenring.exe in memory" }
@@ -186,7 +206,7 @@ while ($true) {
                 Start-Sleep -Seconds 3
             }
         }
-        if ($static -ne 0) { Write-Host ("Found it. Reading deaths from [0x{0:X}]+0x94" -f $static) }
+        if ($static -ne 0) { Write-Log ("Found it. Reading deaths from [0x{0:X}]+0x94" -f $static) }
 
         while (-not $proc.HasExited) {
             $ptrBytes = [ErMem]::Read($handle, $static, 8)
@@ -198,7 +218,7 @@ while ($true) {
                         $deaths = [BitConverter]::ToUInt32($valBytes, 0)
                         if ($deaths -ne $last) {
                             Write-Count "$Prefix$deaths"
-                            Write-Host ("{0:HH:mm:ss}  {1}{2}" -f (Get-Date), $Prefix, $deaths)
+                            Write-Log "Deaths: $deaths"
                             $last = $deaths
                         }
                     }
@@ -206,9 +226,9 @@ while ($true) {
             }
             Start-Sleep -Milliseconds $Interval
         }
-        Write-Host "Elden Ring closed. Keeping the last count in the file."
+        Write-Log "Elden Ring closed. Keeping the last count in the file."
     } catch {
-        Write-Host "Error: $($_.Exception.Message). Retrying in 15 seconds..."
+        Write-Log "Error: $($_.Exception.Message). Retrying in 15 seconds..."
         Start-Sleep -Seconds 15
     } finally {
         [void][ErMem]::CloseHandle($handle)
