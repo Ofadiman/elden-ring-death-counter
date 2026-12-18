@@ -1,0 +1,26 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build zip
+        run: |
+          name="elden-ring-death-counter-${GITHUB_REF_NAME}"
+          mkdir --parents "dist/${name}"
+          cp DeathCounter.ps1 Start.cmd README.md "dist/${name}/"
+          (cd dist && zip --recurse-paths "${name}.zip" "${name}")
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "dist/elden-ring-death-counter-${GITHUB_REF_NAME}.zip" \
+            --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag

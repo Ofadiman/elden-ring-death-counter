@@ -15,7 +15,7 @@ If you start the game from Steam with EAC, the script prints an error and reads 
 
 ## Usage
 
-1. Put `DeathCounter.ps1` and `Start.cmd` in the same folder.
+1. Download the zip of the latest release from the [Releases page](https://github.com/Ofadiman/elden-ring-death-counter/releases/latest) and extract it to a folder, for example on your Desktop.
 2. Double-click `Start.cmd`. The counter starts in the background, with no window.
 3. Start Elden Ring without EAC and load your character. The script writes the count to `deaths.txt` next to the script, for example `☠ 15`.
 
